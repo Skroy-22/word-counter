@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <!-- 网页编码和视口设置，保证中文正常显示、手机也能看 -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>字数统计器</title>
+
+  <style>
+    /* ========== CSS 变量：浅色 / 深色主题配色 ========== */
+    /* 在 :root 里定义变量，切换主题时只改变量值，不用重写所有样式 */
+    :root {
+      --bg-gradient-start: #f5f7fa;
+      --bg-gradient-end: #e8ecf1;
+      --text-primary: #2d3748;
+      --text-heading: #1a202c;
+      --card-bg: #ffffff;
+      --card-shadow: rgba(0, 0, 0, 0.08);
+      --input-bg: #fafbfc;
+      --input-bg-focus: #ffffff;
+      --input-border: #e2e8f0;
+      --input-border-focus: #4299e1;
+      --placeholder: #a0aec0;
+      --stat-bg: #f7fafc;
+      --stat-border: #edf2f7;
+      --stat-label: #718096;
+      --stat-value: #2b6cb0;
+      --reading-bg-start: #ebf8ff;
+      --reading-bg-end: #e6fffa;
+      --reading-border: #bee3f8;
+      --reading-value: #2c7a7b;
+      --btn-bg: #edf2f7;
+      --btn-bg-hover: #e2e8f0;
+      --btn-text: #2d3748;
+      --btn-primary-bg: #4299e1;
+      --btn-primary-bg-hover: #3182ce;
+      --btn-primary-text: #ffffff;
+      --theme-btn-bg: #ffffff;
+      --theme-btn-border: #e2e8f0;
+      --toast-bg: #2d3748;
+      --toast-text: #ffffff;
+    }
+
+    /* 深色模式：给 html 加上 class="dark" 时启用这些变量 */
+    html.dark {
+      --bg-gradient-start: #1a202c;
+      --bg-gradient-end: #2d3748;
+      --text-primary: #e2e8f0;
+      --text-heading: #f7fafc;
+      --card-bg: #2d3748;
+      --card-shadow: rgba(0, 0, 0, 0.3);
+      --input-bg: #1a202c;
+      --input-bg-focus: #1a202c;
+      --input-border: #4a5568;
+      --input-border-focus: #63b3ed;
+      --placeholder: #718096;
+      --stat-bg: #1a202c;
+      --stat-border: #4a5568;
+      --stat-label: #a0aec0;
+      --stat-value: #63b3ed;
+      --reading-bg-start: #234e52;
+      --reading-bg-end: #285e61;
+      --reading-border: #2c7a7b;
+      --reading-value: #81e6d9;
+      --btn-bg: #4a5568;
+      --btn-bg-hover: #718096;
+      --btn-text: #f7fafc;
+      --btn-primary-bg: #3182ce;
+      --btn-primary-bg-hover: #2b6cb0;
+      --btn-primary-text: #ffffff;
+      --theme-btn-bg: #2d3748;
+      --theme-btn-border: #4a5568;
+      --toast-bg: #f7fafc;
+      --toast-text: #1a202c;
+    }
+
+    /* ========== 全局样式 ========== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(
+        135deg,
+        var(--bg-gradient-start) 0%,
+        var(--bg-gradient-end) 100%
+      );
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      color: var(--text-primary);
+      transition: background 0.3s, color 0.3s;
+    }
+
+    /* ========== 主题切换按钮（固定在页面右上角） ========== */
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 100;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-family: inherit;
+      border: 1px solid var(--theme-btn-border);
+      border-radius: 20px;
+      background: var(--theme-btn-bg);
+      color: var(--text-primary);
+      cursor: pointer;
+      box-shadow: 0 2px 8px var(--card-shadow);
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    .theme-toggle:hover {
+      transform: scale(1.03);
+    }
+
+    /* ========== 主容器：卡片 ========== */
+    .container {
+      width: 100%;
+      max-width: 720px;
+      background: var(--card-bg);
+      border-radius: 16px;
+      box-shadow: 0 4px 24px var(--card-shadow);
+      padding: 40px 36px;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--text-heading);
+      margin-bottom: 28px;
+      letter-spacing: 2px;
+      transition: color 0.3s;
+    }
+
+    /* ========== 文本输入框 ========== */
+    textarea {
+      width: 100%;
+      height: 220px;
+      padding: 16px;
+      font-size: 16px;
+      line-height: 1.6;
+      border: 2px solid var(--input-border);
+      border-radius: 12px;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s, background 0.3s, color 0.3s;
+      font-family: inherit;
+      color: var(--text-primary);
+      background: var(--input-bg);
+    }
+
+    textarea:focus {
+      border-color: var(--input-border-focus);
+      background: var(--input-bg-focus);
+    }
+
+    textarea::placeholder {
+      color: var(--placeholder);
+    }
+
+    /* ========== 操作按钮区域 ========== */
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      font-size: 14px;
+      font-family: inherit;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      background: var(--btn-bg);
+      color: var(--btn-text);
+    }
+
+    .btn:hover {
+      background: var(--btn-bg-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    /* 「复制文字」用主题色突出显示 */
+    .btn-primary {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+    }
+
+    .btn-primary:hover {
+      background: var(--btn-primary-bg-hover);
+    }
+
+    /* 复制成功时的短暂提示条 */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--toast-bg);
+      color: var(--toast-text);
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.3s, opacity 0.3s;
+      z-index: 200;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* ========== 统计数据区域 ========== */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-top: 28px;
+    }
+
+    .stat-item {
+      background: var(--stat-bg);
+      border-radius: 10px;
+      padding: 16px 20px;
+      text-align: center;
+      border: 1px solid var(--stat-border);
+      transition: background 0.3s, border-color 0.3s;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--stat-label);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--stat-value);
+    }
+
+    .reading-time {
+      grid-column: 1 / -1;
+      background: linear-gradient(
+        135deg,
+        var(--reading-bg-start) 0%,
+        var(--reading-bg-end) 100%
+      );
+      border-color: var(--reading-border);
+    }
+
+    .reading-time .stat-value {
+      color: var(--reading-value);
+      font-size: 22px;
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 28px 20px;
+      }
+
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
+
+      .theme-toggle {
+        top: 12px;
+        right: 12px;
+        padding: 8px 12px;
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 固定在右上角的深色 / 浅色切换 -->
+  <button type="button" class="theme-toggle" id="themeToggle" aria-label="切换深色浅色模式">
+    🌙 深色模式
+  </button>
+
+  <!-- 复制成功时的底部提示 -->
+  <div class="toast" id="toast">已复制到剪贴板</div>
+
+  <div class="container">
+    <!-- 页面标题 -->
+    <h1>字数统计器</h1>
+
+    <!--
+      大文本输入框
+      id="textInput" 供 JavaScript 读取用户输入
+      placeholder 是输入框为空时显示的灰色提示文字
+    -->
+    <textarea
+      id="textInput"
+      placeholder="在这里输入或粘贴文字，统计数据会实时更新……"
+    ></textarea>
+
+    <!-- 输入框下方的操作按钮 -->
+    <div class="actions">
+      <button type="button" class="btn" id="clearBtn">清空</button>
+      <button type="button" class="btn btn-primary" id="copyBtn">复制文字</button>
+    </div>
+
+    <!-- 统计数据展示区域 -->
+    <div class="stats">
+      <div class="stat-item">
+        <div class="stat-label">字数</div>
+        <div class="stat-value" id="wordCount">0</div>
+      </div>
+
+      <div class="stat-item">
+        <div class="stat-label">字符数（含空格）</div>
+        <div class="stat-value" id="charWithSpace">0</div>
+      </div>
+
+      <div class="stat-item">
+        <div class="stat-label">字符数（不含空格）</div>
+        <div class="stat-value" id="charNoSpace">0</div>
+      </div>
+
+      <div class="stat-item">
+        <div class="stat-label">段落数</div>
+        <div class="stat-value" id="paragraphCount">0</div>
+      </div>
+
+      <!-- 阅读时间占满一整行 -->
+      <div class="stat-item reading-time">
+        <div class="stat-label">预计阅读时间（按每分钟 200 字）</div>
+        <div class="stat-value" id="readingTime">0 秒</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========== 获取页面元素 ==========
+    // document.getElementById 通过 id 找到 HTML 元素
+    const textInput = document.getElementById("textInput");
+    const wordCountEl = document.getElementById("wordCount");
+    const charWithSpaceEl = document.getElementById("charWithSpace");
+    const charNoSpaceEl = document.getElementById("charNoSpace");
+    const paragraphCountEl = document.getElementById("paragraphCount");
+    const readingTimeEl = document.getElementById("readingTime");
+    const clearBtn = document.getElementById("clearBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const themeToggle = document.getElementById("themeToggle");
+    const toast = document.getElementById("toast");
+
+    // 阅读速度：每分钟 200 字
+    const WORDS_PER_MINUTE = 200;
+
+    /**
+     * 统计「字数」
+     * 中文：每个汉字算 1 个字
+     * 英文：连续的字母算 1 个单词（例如 "hello world" 算 2 个字）
+     */
+    function countWords(text) {
+      if (!text.trim()) {
+        return 0;
+      }
+
+      // 匹配所有汉字（包括常用扩展区）
+      const chineseChars = text.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g) || [];
+      // 匹配英文单词（连续字母组成一个词）
+      const englishWords = text.match(/[a-zA-Z]+/g) || [];
+
+      return chineseChars.length + englishWords.length;
+    }
+
+    /**
+     * 统计「字符数（含空格）」
+     * 就是字符串的总长度，空格、标点、换行都算
+     */
+    function countCharsWithSpace(text) {
+      return text.length;
+    }
+
+    /**
+     * 统计「字符数（不含空格）」
+     * 用正则去掉所有空白字符（空格、制表符、换行等）后再算长度
+     */
+    function countCharsNoSpace(text) {
+      return text.replace(/\s/g, "").length;
+    }
+
+    /**
+     * 统计「段落数」
+     * 规则：用空行（一个或多个换行，中间可以有空格）把文字分成几段
+     * 例如 "第一段\n\n第二段" 是 2 段
+     * 只有一行文字、没有空行时，算 1 段
+     */
+    function countParagraphs(text) {
+      const trimmed = text.trim();
+      if (!trimmed) {
+        return 0;
+      }
+      // 按「空行」分割，并过滤掉纯空白的段落
+      const paragraphs = trimmed.split(/\n\s*\n/).filter((p) => p.trim());
+      return paragraphs.length;
+    }
+
+    /**
+     * 计算预计阅读时间
+     * 按每分钟 200 字，把字数换算成易读的时间文字
+     */
+    function formatReadingTime(wordCount) {
+      if (wordCount === 0) {
+        return "0 秒";
+      }
+
+      // 总秒数 = 字数 ÷ 200字/分钟 × 60秒/分钟
+      const totalSeconds = Math.ceil((wordCount / WORDS_PER_MINUTE) * 60);
+
+      if (totalSeconds < 60) {
+        return totalSeconds + " 秒";
+      }
+
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+
+      if (seconds === 0) {
+        return minutes + " 分钟";
+      }
+      return minutes + " 分 " + seconds + " 秒";
+    }
+
+    /**
+     * 更新页面上所有统计数据
+     * 每次用户输入或粘贴时都会调用这个函数
+     */
+    function updateStats() {
+      const text = textInput.value;
+
+      const words = countWords(text);
+      const charsWithSpace = countCharsWithSpace(text);
+      const charsNoSpace = countCharsNoSpace(text);
+      const paragraphs = countParagraphs(text);
+      const readingTime = formatReadingTime(words);
+
+      // 把计算结果写到对应的 HTML 元素里
+      wordCountEl.textContent = words;
+      charWithSpaceEl.textContent = charsWithSpace;
+      charNoSpaceEl.textContent = charsNoSpace;
+      paragraphCountEl.textContent = paragraphs;
+      readingTimeEl.textContent = readingTime;
+    }
+
+    // ========== 监听用户输入 ==========
+    textInput.addEventListener("input", updateStats);
+
+    // ========== 清空按钮 ==========
+    clearBtn.addEventListener("click", function () {
+      textInput.value = "";
+      updateStats();
+      textInput.focus();
+    });
+
+    // ========== 复制文字按钮 ==========
+    copyBtn.addEventListener("click", async function () {
+      const text = textInput.value;
+
+      if (!text) {
+        showToast("输入框是空的，没有内容可复制");
+        return;
+      }
+
+      try {
+        // navigator.clipboard 是浏览器提供的剪贴板 API（现代浏览器支持）
+        await navigator.clipboard.writeText(text);
+        showToast("已复制到剪贴板");
+      } catch (err) {
+        // 部分旧浏览器或不安全环境会失败，用传统方法兜底
+        textInput.select();
+        document.execCommand("copy");
+        showToast("已复制到剪贴板");
+      }
+    });
+
+    /**
+     * 显示底部提示条，约 2 秒后自动消失
+     */
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(function () {
+        toast.classList.remove("show");
+      }, 2000);
+    }
+
+    // ========== 深色 / 浅色模式切换 ==========
+    const THEME_KEY = "word-counter-theme";
+
+    function applyTheme(isDark) {
+      document.documentElement.classList.toggle("dark", isDark);
+      themeToggle.textContent = isDark ? "☀️ 浅色模式" : "🌙 深色模式";
+      localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
+    }
+
+    themeToggle.addEventListener("click", function () {
+      const isDark = !document.documentElement.classList.contains("dark");
+      applyTheme(isDark);
+    });
+
+    // 页面加载时读取用户上次选择的主题
+    if (localStorage.getItem(THEME_KEY) === "dark") {
+      applyTheme(true);
+    }
+
+    updateStats();
+  </script>
+
+</body>
+</html>
